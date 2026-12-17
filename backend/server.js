@@ -4,16 +4,29 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
+// Load environment variables
 dotenv.config();
 
+// Import database connection
 const connectDB = require("./config/db");
+
+// Import models
 const User = require("./models/User");
+const Project = require("./models/Project");
+
+// Import routes
 const authRoutes = require("./routes/authRoutes");
+const projectRoutes = require("./routes/projectRoutes");
 
 const app = express();
+
 const PORT = process.env.PORT || 5000;
 
-// Validate frontend origin
+
+// ==========================================
+// VALIDATE FRONTEND ORIGIN
+// ==========================================
+
 const getClientOrigin = () => {
     const clientUrl = process.env.CLIENT_URL?.trim();
 
@@ -50,12 +63,16 @@ const getClientOrigin = () => {
     }
 };
 
-// Configure and start server
+
+// ==========================================
+// START APPLICATION
+// ==========================================
+
 const startServer = async () => {
     try {
         const clientOrigin = getClientOrigin();
 
-        // Require a generated 32-byte hexadecimal JWT secret
+        // Validate JWT configuration
         if (
             !/^[a-fA-F0-9]{64}$/.test(
                 process.env.JWT_SECRET || ""
@@ -66,23 +83,33 @@ const startServer = async () => {
             );
         }
 
+        // Disable Express identification header
         app.disable("x-powered-by");
 
-        // Middleware
+        // Configure CORS
         app.use(cors({
             origin: clientOrigin
         }));
 
+        // Parse JSON request bodies
         app.use(express.json({
             limit: "100kb"
         }));
 
-        // Home route
+
+        // ==================================
+        // HOME ROUTE
+        // ==================================
+
         app.get("/", (req, res) => {
             res.send("DevTrack API is running");
         });
 
-        // Health endpoint
+
+        // ==================================
+        // HEALTH CHECK
+        // ==================================
+
         app.get("/api/health", (req, res) => {
             const healthy =
                 mongoose.connection.readyState === 1;
@@ -95,18 +122,43 @@ const startServer = async () => {
             });
         });
 
-        // Prevent caching of authentication responses
-        app.use("/api/auth", (req, res, next) => {
-            res.set("Cache-Control", "no-store");
-            next();
-        });
 
-        // Authentication routes
+        // ==================================
+        // PREVENT PRIVATE RESPONSE CACHING
+        // ==================================
+
+        app.use(
+            ["/api/auth", "/api/projects"],
+            (req, res, next) => {
+                res.set("Cache-Control", "no-store");
+                next();
+            }
+        );
+
+
+        // ==================================
+        // PHASE 2 AUTHENTICATION ROUTES
+        // ==================================
+
         app.use("/api/auth", authRoutes);
 
-        // Future project routes will be added here
 
-        // API 404 handler
+        // ==================================
+        // PHASE 3 PROJECT ROUTES
+        // ==================================
+
+        app.use("/api/projects", projectRoutes);
+
+
+        // Future Phase 4 routes
+        // app.use("/api/tasks", taskRoutes);
+        // app.use("/api/bugs", bugRoutes);
+
+
+        // ==================================
+        // API 404 ERROR HANDLER
+        // ==================================
+
         app.use("/api", (req, res) => {
             res.status(404).json({
                 success: false,
@@ -114,12 +166,17 @@ const startServer = async () => {
             });
         });
 
-        // Centralized error handler
+
+        // ==================================
+        // CENTRALIZED ERROR HANDLER
+        // ==================================
+
         app.use((err, req, res, next) => {
             if (res.headersSent) {
                 return next(err);
             }
 
+            // Invalid JSON
             if (err.type === "entity.parse.failed") {
                 return res.status(400).json({
                     success: false,
@@ -127,6 +184,7 @@ const startServer = async () => {
                 });
             }
 
+            // Mongoose validation errors
             if (err.name === "ValidationError") {
                 return res.status(400).json({
                     success: false,
@@ -134,7 +192,24 @@ const startServer = async () => {
                 });
             }
 
-            const status = err.status || err.statusCode;
+            // Mongoose casting errors
+            if (err.name === "CastError") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid data format"
+                });
+            }
+
+            // Duplicate-key errors
+            if (err.code === 11000) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Duplicate resource"
+                });
+            }
+
+            const status =
+                err.status || err.statusCode;
 
             if (
                 Number.isInteger(status) &&
@@ -147,6 +222,7 @@ const startServer = async () => {
                 });
             }
 
+            // Do not expose internal error details
             console.error(
                 "Server error:",
                 err.name || "Unknown error"
@@ -158,21 +234,46 @@ const startServer = async () => {
             });
         });
 
-        // Connect to MongoDB
+
+        // ==================================
+        // CONNECT DATABASE
+        // ==================================
+
         await connectDB();
 
-        // Ensure user indexes are initialized
+        // Initialize model indexes
         await User.init();
+        await Project.init();
 
-        // Start Express server
+
+        // ==================================
+        // START EXPRESS SERVER
+        // ==================================
+
         app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
-            console.log(`Allowed frontend: ${clientOrigin}`);
-            console.log("Authentication API is ready");
+            console.log(
+                `Server running on port ${PORT}`
+            );
+
+            console.log(
+                `Allowed frontend: ${clientOrigin}`
+            );
+
+            console.log(
+                "Authentication API is ready"
+            );
+
+            console.log(
+                "Project Management API is ready"
+            );
         });
 
     } catch (error) {
-        console.error("Startup failed:", error.message);
+        console.error(
+            "Startup failed:",
+            error.message
+        );
+
         process.exit(1);
     }
 };
