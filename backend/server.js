@@ -3,9 +3,12 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const connectDB = require("./config/db");
 
 dotenv.config();
+
+const connectDB = require("./config/db");
+const User = require("./models/User");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -39,6 +42,7 @@ const getClientOrigin = () => {
         }
 
         return url.origin;
+
     } catch {
         throw new Error(
             "CLIENT_URL must be a valid HTTP or HTTPS origin"
@@ -51,12 +55,27 @@ const startServer = async () => {
     try {
         const clientOrigin = getClientOrigin();
 
+        // Require a generated 32-byte hexadecimal JWT secret
+        if (
+            !/^[a-fA-F0-9]{64}$/.test(
+                process.env.JWT_SECRET || ""
+            )
+        ) {
+            throw new Error(
+                "JWT_SECRET must be a generated 64-character hexadecimal value"
+            );
+        }
+
+        app.disable("x-powered-by");
+
         // Middleware
         app.use(cors({
             origin: clientOrigin
         }));
 
-        app.use(express.json());
+        app.use(express.json({
+            limit: "100kb"
+        }));
 
         // Home route
         app.get("/", (req, res) => {
@@ -76,7 +95,16 @@ const startServer = async () => {
             });
         });
 
-        // Future API routes will be added here
+        // Prevent caching of authentication responses
+        app.use("/api/auth", (req, res, next) => {
+            res.set("Cache-Control", "no-store");
+            next();
+        });
+
+        // Authentication routes
+        app.use("/api/auth", authRoutes);
+
+        // Future project routes will be added here
 
         // API 404 handler
         app.use("/api", (req, res) => {
@@ -99,6 +127,13 @@ const startServer = async () => {
                 });
             }
 
+            if (err.name === "ValidationError") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid input data"
+                });
+            }
+
             const status = err.status || err.statusCode;
 
             if (
@@ -112,20 +147,28 @@ const startServer = async () => {
                 });
             }
 
-            console.error("Server error:", err.message);
+            console.error(
+                "Server error:",
+                err.name || "Unknown error"
+            );
 
-            res.status(500).json({
+            return res.status(500).json({
                 success: false,
                 message: "Internal server error"
             });
         });
 
-        // Connect MongoDB before starting server
+        // Connect to MongoDB
         await connectDB();
 
+        // Ensure user indexes are initialized
+        await User.init();
+
+        // Start Express server
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
             console.log(`Allowed frontend: ${clientOrigin}`);
+            console.log("Authentication API is ready");
         });
 
     } catch (error) {
