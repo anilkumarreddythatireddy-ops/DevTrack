@@ -3,7 +3,7 @@
 **Developer:** Thatireddy Anil Kumar Reddy  
 **Assessment:** Frigga Cloud — Software Developer Intern
 
-This record distinguishes analysis and suggestions received from Code0, source generated with ChatGPT assistance, locally reported results, and pending verification. The five activities below are **not five completed Code0 reviews**. Complete and record at least the genuine activities required by the assessment before submitting. Do not attribute ChatGPT-generated implementation or mock tests to Code0.
+This record distinguishes analysis and suggestions received from Code0, source generated with ChatGPT assistance, locally reported results, and pending verification. Four substantive Code0 static reviews are recorded (Activities 1–3 and 5). Activity 4 was attempted but blocked by missing source access. Complete and record at least the genuine activities required by the assessment before submitting. Do not attribute ChatGPT-generated implementation or mock tests to Code0.
 
 ## Summary
 
@@ -11,9 +11,9 @@ This record distinguishes analysis and suggestions received from Code0, source g
 |---|---|---|---|
 | 1. Backend security and startup | Code0 | Static review received | Hardened code supplied with ChatGPT assistance; successful local startup confirmed; detailed runtime security regression pending |
 | 2. Authentication security | Code0 | Static review received | Dummy bcrypt comparison code supplied with ChatGPT assistance; developer reports app working; specific auth regression results and final auth source not confirmed |
-| 3. Project CRUD and ownership | Code0 | Prompt prepared; findings not provided | Project source supplied; developer reports app working; individual CRUD/ownership evidence pending |
-| 4. Task, bug and data integrity | Code0 | Prompt prepared; findings not provided | Phase 4 source generated; 22 validation tests passed in generation environment; developer reports app working; Code0 review and formal transaction/CRUD evidence pending |
-| 5. React and integration | Code0 | Prompt prepared; findings not provided | Phase 5 source generated; 11 tests/build/mock browser passed in generation environment; developer reports app working; Code0 and formal live verification evidence pending |
+| 3. Project CRUD and ownership | Code0 | Static review received; one low-severity finding | Project source supplied; developer reports app working; individual CRUD/ownership evidence pending |
+| 4. Task, bug and data integrity | Code0 | Attempted; blocked by missing source access | Phase 4 source generated; 22 validation tests passed in generation environment; developer reports app working; Code0 review and formal transaction/CRUD evidence pending |
+| 5. React and integration | Code0 | Static review received: 1 high, 2 medium, 2 low findings | Historical 11 tests/build/mock browser passed; remediation and formal live verification pending |
 
 ## Activity 1 — Backend security and code quality
 
@@ -74,30 +74,56 @@ Registration, login, duplicate email, invalid/missing/expired JWT, deleted user,
 
 ## Activity 3 — Project CRUD and ownership
 
-**Status:** Review prompt prepared. No actual Code0 findings supplied.
+**Status:** Static review received, reported by developer on 18 December 2026. No critical or high-severity issue was verified. Code0 reported one low-severity availability concern; this is not a guarantee of security.
 
-**Files to provide:** models/Project.js, controllers/projectController.js, routes/projectRoutes.js, middleware/authMiddleware.js, server.js; if reviewing the current version, also utils/validation.js and utils/projectProgress.js.
+**Review scope:** backend/models/Project.js, backend/controllers/projectController.js and backend/routes/projectRoutes.js. Exact prompt and reviewed commit were not supplied.
 
-**Suggested Code0 prompt:**
+### Actual Code0 finding
 
-> Perform a static review of these DevTrack project-management sources. Inspect owner-scoped read/update/delete queries, immutable ownership, input allowlists, ObjectId validation, query injection, escaped search, enum/date validation, bounded pagination, indexes and generic errors. Report file-specific evidence, severity, fixes and manual tests. Use only supplied source; do not modify files, access secrets, launch a remote build or claim runtime verification.
+| Severity | File / location | Finding | Confidence |
+|---|---|---|---|
+| LOW | backend/routes/projectRoutes.js — router.use(protect) through CRUD routes | No project-specific or general rate limiter after authentication; repeated project creation or searches could affect availability or database load. | 7/10 |
 
-**Implementation context (ChatGPT-provided code, not a Code0 finding):** Auth middleware attaches a current user. Creation assigns owner from that user. Project lookups/updates/deletes require both ID and owner. Unknown fields are rejected; only allowlisted updates are applied.
+### Secure behavior reported by Code0
 
-### Complete after genuine review
+- Every project route requires protect before controllers execute.
+- Creation assigns owner from req.user._id, not request input.
+- Read, update and delete queries filter by both _id and owner.
+- Project owner is required and immutable.
+- Input allowlists reject unsupported fields, invalid enums, oversized text, invalid dates, malformed IDs and empty updates.
+- Search text is escaped before constructing MongoDB regular expressions.
+- publicProject responses omit owner, password fields and internal metadata.
+- Pagination and search values are bounded.
 
-- Actual prompt used and date: Pending.
-- Files actually provided: Pending.
-- Actual findings and evidence: Pending — do not infer a clean result.
-- Recommendations accepted/rejected and reasons: Pending.
-- Files changed and diff: Pending.
-- Independent tests: valid/invalid CRUD, ownership and cross-account denial, search, pagination, invalid date/ID and owner assignment — pending.
+### Recommendations and developer response
 
-**Learning to demonstrate:** Object-level authorization prevents users from reading or modifying another user's records, even when they possess a resource ID.
+Add a project API rate limiter and consider project creation quotas. For larger datasets, consider indexed/text search or cursor-based pagination rather than raising the 100-item limit. Implementation of these recommendations is not confirmed; no source changes were made as part of this documentation update.
+
+### Verification
+
+Developer reports the application working locally. Formal cross-account denial, invalid CRUD inputs, search, pagination, rate limiting and load tests remain pending. Retain the actual Code0 transcript and reviewed source version as evidence.
+
+**Learning:** Owner-scoped authorization protects individual records; rate limiting and resource quotas address availability separately.
 
 ## Activity 4 — Task, bug and data integrity
 
-**Status:** Review prompt prepared. No actual Code0 findings supplied.
+**Status:** Review attempted on 18 December 2026; blocked by unavailable source files. No security findings or secure behavior were verified by Code0.
+
+### Actual Code0 response (developer-supplied)
+
+> Please provide the task and bug module source files:
+>
+> - `backend/models/Task.js`
+> - `backend/models/Bug.js`
+> - `backend/controllers/taskController.js`
+> - `backend/controllers/bugController.js`
+> - `backend/routes/taskRoutes.js`
+> - `backend/routes/bugRoutes.js`
+> - Any utility files used for progress calculation or cascade deletion
+>
+> I can’t verify ownership, relationships, Kanban transitions, automatic progress, cascade deletion, or database integrity because these files aren’t available in the workspace or supplied conversation. No remote build environment or `.env` access is needed.
+
+**Next action:** Provide the requested source files to Code0, including relevant project controller and utility files, and rerun the review. Do not provide secrets. This blocked attempt does not count as a completed substantive review.
 
 **Files to provide:** Task.js, Bug.js, Project.js, taskController.js, bugController.js, projectController.js, dashboardController.js, itemController.js, validation.js, projectProgress.js, relevant routes, authMiddleware.js and server.js.
 
@@ -112,7 +138,7 @@ Registration, login, duplicate email, invalid/missing/expired JWT, deleted user,
 ### Complete after genuine review
 
 - Actual prompt/date and files provided: Pending.
-- Actual Code0 findings, suggestions and developer response: Pending.
+- Actual Code0 response: source access blocker recorded above; substantive findings pending.
 - Actual changes and diff: Pending.
 - Local validation tests, cross-account resource denial, progress/dashboard counts, cascade deletion and concurrent child-create/delete tests: Pending.
 
@@ -120,9 +146,9 @@ Registration, login, duplicate email, invalid/missing/expired JWT, deleted user,
 
 ## Activity 5 — React frontend and integration
 
-**Status:** Review prompt prepared. No actual Code0 findings supplied.
+**Status:** Substantive static review received on 18 December 2026 after an initial source-access blocker. Code0 reported five findings; no build or runtime tests were executed by Code0.
 
-**Files to provide:** frontend/src/services/api.js, context/AuthContext.jsx, App.jsx, pages/AuthPage.jsx, ResourcePage.jsx, Kanban.jsx, components/ResourceForm.jsx and relevant backend API contract.
+**Review scope (planned; exact supplied file list not independently confirmed):** frontend/src/services/api.js, context/AuthContext.jsx, App.jsx, pages/AuthPage.jsx, ResourcePage.jsx, Kanban.jsx, components/ResourceForm.jsx and relevant backend API contract.
 
 **Suggested Code0 prompt:**
 
@@ -132,12 +158,43 @@ Registration, login, duplicate email, invalid/missing/expired JWT, deleted user,
 
 **Independent evidence from generation environment:** 11/11 frontend unit tests and Vite production build passed. Chromium smoke test passed against a mocked API: registration, protected routes, login/logout, project/task creation, status-selector movement, bug creation/edit, dashboard, mobile navigation, theme persistence and delete API invocation. No live database or Code0 execution involved.
 
-### Complete after genuine review
+### Actual Code0 findings
 
-- Actual prompt/date and files provided: Pending.
-- Actual Code0 findings/recommendations: Pending.
-- Developer changes and diff: Pending.
-- Developer reports application working locally; record individual live registration/login, CRUD, persistence, cross-user data isolation, responsive and error-state results. Hosted integration is pending.
+| Severity | File / location | Finding | Confidence |
+|---|---|---|---|
+| High | frontend/src/services/api.js — interceptor and TOKEN_KEY | JWTs in sessionStorage are accessible to injected JavaScript if XSS occurs; no CSP evidence was supplied. This is a conditional exposure risk, not proof of an exploitable XSS. | 9/10 |
+| Medium | frontend/src/services/api.js — baseURL | Missing production VITE_API_URL falls back to http://localhost:5000/api, which can break hosted integration. | 10/10 |
+| Medium | frontend/src/pages/AuthPage.jsx — submit | Login password prevalidation is limited; registration name/email limits partly rely on browser constraints. Server validation remains authoritative. | 8/10 |
+| Low | frontend/src/services/api.js — errorMessage | Backend message is returned without checking its type, potentially producing invalid React content. | 7/10 |
+| Low | frontend/src/pages/Kanban.jsx — project filter and task moves | Concurrent moves are disabled, but failed moves may leave UI/server state inconsistent until refresh; no optimistic rollback is provided. | 8/10 |
+
+### Positive observations reported by Code0
+
+- App.jsx uses Protected routes and redirects unauthenticated users to /login.
+- AuthContext.jsx restores sessions through /auth/profile and aborts on unmount.
+- api.js clears tokens and dispatches logout on 401 except login/register requests.
+- AuthPage.jsx normalizes submitted values and reports password length enforcement; the review also notes limited login prevalidation, so verify the exact distinction in source.
+- HashRouter supports static hosting without server-side route rewrites.
+- React JSX escapes API text; no dangerouslySetInnerHTML was found in supplied files.
+- styles.css provides mobile sidebar, stacked Kanban columns, responsive grids, visible focus and reduced-motion support.
+- UI route guards do not replace backend authorization.
+
+### Code0 testing suggestions
+
+- Refresh authenticated and unauthenticated tabs; test expired tokens and 401 logout.
+- Test missing/malformed VITE_API_URL, HTTPS, CORS and timeouts.
+- Test malformed backend error bodies.
+- Test short names, invalid emails and passwords at 12 and 72 UTF-8 bytes.
+- Test drag/drop and status-selector moves for success, 401, 403, 404, network failures and concurrent moves.
+- Test mobile widths, keyboard navigation, dialog cancellation, Escape menu closing and prefers-reduced-motion.
+- Build and serve through a production static host to verify assets and HashRouter navigation.
+
+### Follow-up recommendations (ChatGPT synthesis, not implemented or verified)
+
+- Consider HttpOnly Secure cookies with appropriate CSRF controls and a restrictive CSP; avoid claiming CSP alone eliminates XSS risk.
+- Require a valid production API URL at build time, validate error message types, improve client validation and refresh or reconcile Kanban state after failed requests.
+- Record accepted/rejected recommendations, actual changes, reviewed commit and exact prompt when available. All remediation and live regression tests remain pending confirmation.
+- Code0 response metadata: 33 seconds, 25k tokens (as supplied by developer). Static analysis only; no Code0 frontend build or runtime execution.
 
 **Learning to demonstrate:** Match the API contract and manage authentication, asynchronous failures and refreshes explicitly. Frontend route guards supplement, but never replace, server-side authorization.
 
