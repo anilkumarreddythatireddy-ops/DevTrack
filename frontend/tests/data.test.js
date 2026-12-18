@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {makePayload,listParams,dateInput,passwordBytes,settings,initials,displayDate} from '../src/utils/data.js';
+const task={title:' Test task ',description:' desc ',status:'todo',priority:'high',deadline:'',project:'abc',owner:'forbidden'};
+test('task create has correct allowed keys',()=>assert.deepEqual(makePayload('tasks',task),{title:'Test task',description:'desc',status:'todo',priority:'high',deadline:null,project:'abc'}));
+test('task update omits immutable project',()=>assert.ok(!('project' in makePayload('tasks',task,true))));
+test('bug payload contains severity and reproduction steps',()=>assert.deepEqual(makePayload('bugs',{...task,severity:'critical',status:'open',stepsToReproduce:' Click button '}),{title:'Test task',description:'desc',status:'open',severity:'critical',deadline:null,project:'abc',stepsToReproduce:'Click button'}));
+test('project payload uses name and allows deadline clearing',()=>assert.deepEqual(makePayload('projects',{name:' My project ',description:'',status:'planning',priority:'medium',deadline:''}),{name:'My project',description:'',status:'planning',priority:'medium',deadline:null}));
+test('lists send only permitted query params',()=>assert.deepEqual(listParams({search:'login',status:'todo',projectId:'abc',evil:'x',priority:''},2),{page:2,limit:12,search:'login',status:'todo',projectId:'abc'}));
+test('ISO date converts to backend date-only format',()=>assert.equal(dateInput('2027-01-20T00:00:00.000Z'),'2027-01-20'));
+test('UTF-8 password limit counts bytes',()=>assert.equal(passwordBytes('😀'.repeat(19)),76));
+test('Kanban statuses match backend',()=>assert.deepEqual(settings.tasks.statuses,['todo','in-progress','completed']));
+test('bug statuses match backend',()=>assert.deepEqual(settings.bugs.statuses,['open','in-progress','resolved','closed']));
+test('initials',()=>assert.equal(initials('Anil Kumar Reddy'),'AK'));
+test('empty deadline',()=>assert.equal(displayDate(null),'No deadline'));

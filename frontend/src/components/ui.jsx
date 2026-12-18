@@ -1,0 +1,10 @@
+import {AlertCircle,RefreshCw,FolderOpen,ChevronLeft,ChevronRight,CheckCircle2} from 'lucide-react';
+import {label} from '../utils/data.js';
+export function PageHeader({title,description,action}){return <header className="page-heading"><div><h1>{title}</h1><p>{description}</p></div>{action}</header>;}
+export function Badge({value}){return <span className={'badge badge-'+value}><span/>{label(value)}</span>;}
+export function Progress({value=0}){const percent=Math.max(0,Math.min(100,Number(value)||0));return <div className="progress-line"><div className="progress-track" role="progressbar" aria-label="Task completion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><div style={{width:percent+'%'}}/></div><b>{percent}%</b></div>;}
+export function Loading(){return <div className="state-card" role="status"><span className="spinner"/>Loading workspace…</div>;}
+export function ErrorState({message,retry}){return <div className="state-card error-state" role="alert"><AlertCircle size={26}/><p>{message}</p>{retry&&<button className="btn secondary" onClick={retry}><RefreshCw size={16}/> Try again</button>}</div>;}
+export function Empty({title='Nothing here yet',message,action}){return <div className="state-card"><FolderOpen size={32}/><h3>{title}</h3><p>{message}</p>{action}</div>;}
+export function Pagination({page,totalPages,total,onPage}){return <div className="pagination"><span>{total} {total===1?'result':'results'} · Page {page} of {Math.max(1,totalPages)}</span><div><button aria-label="Previous page" className="icon-btn" disabled={page<=1} onClick={()=>onPage(page-1)}><ChevronLeft size={18}/></button><button aria-label="Next page" className="icon-btn" disabled={page>=totalPages||page>=1000} onClick={()=>onPage(page+1)}><ChevronRight size={18}/></button></div></div>;}
+export function Notice({text,error=false}){return text?<div role={error?'alert':'status'} className={'notice '+(error?'bad':'good')}>{error?<AlertCircle size={18}/>:<CheckCircle2 size={18}/>}<span>{text}</span></div>:null;}
